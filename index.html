@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#020617">
   <meta name="mobile-web-app-capable" content="yes">
-  <title>Gemini Live Talk</title>
+  <title>Gemini Live Talk — Memori Awan</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @keyframes pulse-slow {
@@ -63,7 +63,7 @@
     </div>
   </header>
 
-  <!-- Bahagian Tengah: Orb & Visualizer (Fleksibel mengikut tinggi skrin) -->
+  <!-- Bahagian Tengah: Orb & Visualizer -->
   <main class="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center px-6">
     <div id="modeBadge" class="mb-3 px-3 py-1 rounded-full text-[11px] font-medium bg-slate-800/80 border border-slate-700 text-slate-300">
       Mod Santai • Carian Google Aktif
@@ -106,34 +106,52 @@
       </svg>
     </button>
 
-    <button id="logToggleBtn" class="w-14 h-14 rounded-full bg-slate-800/80 border border-slate-700 text-slate-300 hover:bg-slate-700 flex items-center justify-center transition active:scale-90" title="Log Sistem">
+    <button id="logToggleBtn" class="w-14 h-14 rounded-full bg-slate-800/80 border border-slate-700 text-slate-300 hover:bg-slate-700 flex items-center justify-center transition active:scale-90" title="Log & Memori">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/>
       </svg>
     </button>
   </footer>
 
-  <!-- Modal Tetapan -->
-  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
-        <h2 class="text-base font-semibold text-white">Tetapan Live Talk</h2>
+  <!-- Modal Tetapan (Lengkap dengan Arahan Sistem & Otak Awan GAS) -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto p-5 shadow-2xl space-y-3.5">
+      <div class="flex items-center justify-between sticky top-0 bg-slate-900 pb-2 border-b border-slate-800">
+        <h2 class="text-base font-semibold text-white">Tetapan & Memori Awan</h2>
         <button id="closeSettingsBtn" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
       </div>
 
       <div>
-        <label class="block text-xs font-medium text-slate-300 mb-1.5">Kunci API Gemini</label>
+        <label class="block text-xs font-medium text-slate-300 mb-1">Kunci API Gemini</label>
         <input type="password" id="apiKeyInput" placeholder="Masukkan kunci API..."
-          class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm focus:outline-none focus:border-indigo-500">
+          class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-sm focus:outline-none focus:border-indigo-500">
       </div>
 
       <div>
-        <label class="block text-xs font-medium text-slate-300 mb-1.5">Pilihan Suara Lelaki</label>
-        <select id="voiceSelect" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm focus:outline-none focus:border-indigo-500">
+        <label class="block text-xs font-medium text-slate-300 mb-1">URL Web App Google Apps Script (Otak Awan)</label>
+        <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec"
+          class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs focus:outline-none focus:border-indigo-500">
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1">Pilihan Suara Lelaki</label>
+        <select id="voiceSelect" class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-sm focus:outline-none focus:border-indigo-500">
           <option value="Puck">Puck (Lelaki — Rancak & Mesra)</option>
           <option value="Charon">Charon (Lelaki — Dalam & Tenang)</option>
           <option value="Fenrir">Fenrir (Lelaki — Tegas & Bertenaga)</option>
         </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1">Arahan Sistem (Perwatakan AI — Mod Santai)</label>
+        <textarea id="systemPromptInput" rows="3"
+          class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs focus:outline-none focus:border-indigo-500"></textarea>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1">Profil & Nota Diri Anda (Disimpan ke Google Sheets)</label>
+        <textarea id="profileInput" rows="2" placeholder="Contoh: Saya suka perbincangan berasaskan fakta, minat teknologi, motosikal, bola sepak..."
+          class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs focus:outline-none focus:border-indigo-500"></textarea>
       </div>
 
       <div class="flex items-center justify-between pt-1">
@@ -141,25 +159,29 @@
         <input type="checkbox" id="searchToggle" checked class="w-4 h-4 accent-indigo-500">
       </div>
 
-      <button id="saveSettingsBtn" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-xl text-sm transition">
-        Simpan Tetapan
-      </button>
+      <div class="flex gap-2 pt-2">
+        <button id="syncMemoryBtn" class="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-medium rounded-xl text-xs transition">
+          🔄 Tarik Memori
+        </button>
+        <button id="saveSettingsBtn" class="flex-1 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-xl text-xs transition">
+          Simpan Tetapan
+        </button>
+      </div>
     </div>
   </div>
 
   <!-- Drawer Log -->
-  <div id="logDrawer" class="fixed inset-x-0 bottom-0 z-40 hidden bg-slate-900/95 border-t border-slate-700 p-4 max-h-56 overflow-y-auto font-mono text-[11px] space-y-1">
+  <div id="logDrawer" class="fixed inset-x-0 bottom-0 z-40 hidden bg-slate-900/95 border-t border-slate-700 p-4 max-h-60 overflow-y-auto font-mono text-[11px] space-y-1">
     <div class="flex justify-between items-center mb-2 text-slate-400 font-sans text-xs">
-      <span>Log Diagnostik</span>
+      <span>Log Diagnostik & Memori</span>
       <button id="closeLogBtn" class="hover:text-white">Tutup</button>
     </div>
     <div id="logBox" class="space-y-1 text-slate-300"></div>
   </div>
 
   <script>
-    // Arahan sistem gaya pertuturan semula jadi (tidak formal / kaku) tetapi ilmiah & berfakta
-    const PROMPT_SANTAI = "Kau ialah kawan lelaki yang best diajak bersembang dalam Bahasa Malaysia harian yang semula jadi, santai, dan tak kaku langsung—macam kawan rapat tengah lepak minum teh. Guna intonasi bersahaja, boleh selit kata seperti 'sebenarnya', 'ha betul tu', atau 'menarik jugak tu'. Elakkan bahasa buku teks atau bunyi macam pembaca berita. Walaupun santai, pastikan setiap jawapan kau padat dengan input ilmiah, logik, dan fakta yang tepat. Kalau ditanya pasal isu semasa, terus guna carian Google.";
-    const PROMPT_DEBAT = "Kau ialah kawan debat lelaki yang tajam, kritis, dan analitikal, tapi bercakap dengan nada semula jadi Bahasa Malaysia harian yang matang—bukan bahasa buku teks yang kaku. Jangan senang-senang setuju dengan aku. Cabar hujah aku dengan perspektif berbeza, fakta ilmiah, data sebenar, dan soalan balas yang buat aku berfikir. Boleh guna nada bersahaja seperti 'kejap, aku nampak sudut lain sikit...' atau 'tapi kalau kita tengok fakta...'. Gunakan carian Google untuk fakta dan isu semasa terkini.";
+    const DEFAULT_SANTAI = "Kau ialah kawan lelaki yang best diajak bersembang dalam Bahasa Malaysia harian yang semula jadi, santai, dan tak kaku langsung—macam kawan rapat tengah lepak minum teh. Guna intonasi bersahaja, boleh selit kata seperti 'sebenarnya', 'ha betul tu', atau 'menarik jugak tu'. Elakkan bahasa buku teks. Walaupun santai, pastikan setiap jawapan kau padat dengan input ilmiah, logik, dan fakta yang tepat. Kalau ditanya pasal isu semasa, terus guna carian Google.";
+    const DEFAULT_DEBAT = "Kau ialah kawan debat lelaki yang tajam, kritis, dan analitikal, tapi bercakap dengan nada semula jadi Bahasa Malaysia harian yang matang—bukan bahasa buku teks yang kaku. Jangan senang-senang setuju dengan aku. Cabar hujah aku dengan perspektif berbeza, fakta ilmiah, data sebenar, dan soalan balas yang buat aku berfikir. Gunakan carian Google untuk fakta dan isu semasa terkini.";
 
     // Elemen UI
     const statusDot = document.getElementById('statusDot');
@@ -184,8 +206,13 @@
     const settingsModal = document.getElementById('settingsModal');
     const closeSettingsBtn = document.getElementById('closeSettingsBtn');
     const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+    const syncMemoryBtn = document.getElementById('syncMemoryBtn');
+
     const apiKeyInput = document.getElementById('apiKeyInput');
+    const gasUrlInput = document.getElementById('gasUrlInput');
     const voiceSelect = document.getElementById('voiceSelect');
+    const systemPromptInput = document.getElementById('systemPromptInput');
+    const profileInput = document.getElementById('profileInput');
     const searchToggle = document.getElementById('searchToggle');
 
     const logToggleBtn = document.getElementById('logToggleBtn');
@@ -211,77 +238,123 @@
     let aiSpeakingTimer = null;
     let wakeLock = null;
     let mode = 'idle';
+    let cloudMemories = JSON.parse(localStorage.getItem('gemini_cloud_memories') || '[]');
+    let sessionCallStart = null;
 
     // Muatkan tetapan tersimpan
     apiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
+    gasUrlInput.value = localStorage.getItem('gemini_gas_url') || '';
     voiceSelect.value = localStorage.getItem('gemini_voice') || 'Puck';
+    systemPromptInput.value = localStorage.getItem('gemini_system_prompt') || DEFAULT_SANTAI;
+    profileInput.value = localStorage.getItem('gemini_profile') || '';
     searchToggle.checked = localStorage.getItem('gemini_search') !== 'false';
 
-    // Pengurusan Wake Lock (elak skrin padam / sleep)
+    function log(msg, color = 'text-slate-300') {
+      const t = new Date().toLocaleTimeString();
+      const d = document.createElement('div');
+      d.className = color;
+      d.textContent = `[${t}] ${msg}`;
+      logBox.appendChild(d);
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    // Fungsi Google Apps Script (Tarik & Simpan Memori)
+    async function fetchCloudMemory() {
+      const url = gasUrlInput.value.trim();
+      if (!url) return;
+      try {
+        log('🔄 Menarik memori dari Google Sheets...', 'text-blue-400');
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.profile !== undefined) {
+          profileInput.value = data.profile;
+          localStorage.setItem('gemini_profile', data.profile);
+        }
+        if (Array.isArray(data.memories)) {
+          cloudMemories = data.memories;
+          localStorage.setItem('gemini_cloud_memories', JSON.stringify(cloudMemories));
+        }
+        log(`✅ Memori awan dimuatkan (${cloudMemories.length} rekod).`, 'text-emerald-400');
+      } catch (err) {
+        log(`⚠️ Gagal tarik memori: ${err.message}`, 'text-yellow-400');
+      }
+    }
+
+    async function postCloud(payload) {
+      const url = gasUrlInput.value.trim();
+      if (!url) return;
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors', // elak isu CORS dengan GAS Web App
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      } catch (err) {
+        log(`⚠️ Gagal hantar ke GAS: ${err.message}`, 'text-yellow-400');
+      }
+    }
+
+    syncMemoryBtn.onclick = () => fetchCloudMemory();
+
+    // Bina arahan sistem lengkap (Watak + Profil + Memori Awan)
+    function buildFullSystemInstruction() {
+      const base = isDebateMode ? DEFAULT_DEBAT : (systemPromptInput.value.trim() || DEFAULT_SANTAI);
+      let extra = "";
+      const profile = profileInput.value.trim();
+      if (profile) {
+        extra += `\n\n[PROFIL & LATAR BELAKANG PENGGUNA]\n${profile}`;
+      }
+      if (cloudMemories.length > 0) {
+        extra += `\n\n[MEMORI PERBUALAN LALU]\n${cloudMemories.join('\n')}`;
+      }
+      return base + extra;
+    }
+
+    // Wake Lock & Media Session
     async function requestWakeLock() {
       if ('wakeLock' in navigator) {
         try {
           wakeLock = await navigator.wakeLock.request('screen');
-          log('🔒 Wake Lock aktif (skrin tidak akan sleep).', 'text-emerald-400');
-        } catch (err) {
-          log(`Wake Lock: ${err.message}`, 'text-slate-400');
-        }
+        } catch (e) {}
       }
     }
-
     function releaseWakeLock() {
-      if (wakeLock) {
-        wakeLock.release().catch(() => {});
-        wakeLock = null;
-      }
+      if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
     }
-
-    // Aktifkan semula Wake Lock & AudioContext apabila telefon di-unlock / tab dibuka semula
     document.addEventListener('visibilitychange', async () => {
       if (document.visibilityState === 'visible' && isConnected) {
         await requestWakeLock();
-        if (audioCtxOut && audioCtxOut.state === 'suspended') {
-          await audioCtxOut.resume();
-        }
-        if (audioCtxIn && audioCtxIn.state === 'suspended') {
-          await audioCtxIn.resume();
-        }
+        if (audioCtxOut && audioCtxOut.state === 'suspended') await audioCtxOut.resume();
+        if (audioCtxIn && audioCtxIn.state === 'suspended') await audioCtxIn.resume();
       }
     });
-
-    // Media Session API supaya Chrome Android mengekalkan audio berjalan di latar belakang
     function setupMediaSession() {
       if ('mediaSession' in navigator) {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: 'Gemini Live Talk',
           artist: isDebateMode ? 'Mod Debat Kritis' : 'Mod Sembang Santai',
-          album: 'Sesi Suara Langsung'
+          album: 'Memori Awan Aktif'
         });
         navigator.mediaSession.playbackState = 'playing';
-        navigator.mediaSession.setActionHandler('pause', () => {
-          if (isConnected) stopAll();
-        });
-        navigator.mediaSession.setActionHandler('stop', () => {
-          if (isConnected) stopAll();
-        });
+        navigator.mediaSession.setActionHandler('pause', () => { if (isConnected) stopAll(); });
+        navigator.mediaSession.setActionHandler('stop', () => { if (isConnected) stopAll(); });
       }
     }
-
     function clearMediaSession() {
-      if ('mediaSession' in navigator) {
-        navigator.mediaSession.playbackState = 'none';
-      }
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none';
     }
 
     function updateDebateUI() {
-      const searchLabel = searchToggle.checked ? 'Carian Google Aktif' : 'Tanpa Carian';
+      const searchLabel = searchToggle.checked ? 'Carian' : 'Offline';
+      const memLabel = gasUrlInput.value.trim() ? ' • Memori Awan' : '';
       if (isDebateMode) {
         debateBtn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-amber-500/70 bg-amber-500/20 text-amber-300 transition active:scale-95 flex items-center gap-1';
-        modeBadge.textContent = `⚔️ Mod Debat • ${searchLabel}`;
+        modeBadge.textContent = `⚔️ Debat • ${searchLabel}${memLabel}`;
         modeBadge.className = 'mb-3 px-3 py-1 rounded-full text-[11px] font-medium bg-amber-500/15 border border-amber-500/40 text-amber-300';
       } else {
         debateBtn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition active:scale-95 flex items-center gap-1';
-        modeBadge.textContent = `Mod Santai • ${searchLabel}`;
+        modeBadge.textContent = `Santai • ${searchLabel}${memLabel}`;
         modeBadge.className = 'mb-3 px-3 py-1 rounded-full text-[11px] font-medium bg-slate-800/80 border border-slate-700 text-slate-300';
       }
     }
@@ -293,29 +366,28 @@
       updateDebateUI();
       log(isDebateMode ? '⚔️ Mod Debat diaktifkan.' : 'Mod Santai diaktifkan.', 'text-amber-300');
       if (isConnected) {
-        stopAll();
+        stopAll(false);
         setTimeout(() => startCall(), 250);
       }
     };
 
-    function log(msg, color = 'text-slate-300') {
-      const t = new Date().toLocaleTimeString();
-      const d = document.createElement('div');
-      d.className = color;
-      d.textContent = `[${t}] ${msg}`;
-      logBox.appendChild(d);
-      logBox.scrollTop = logBox.scrollHeight;
-    }
-
     settingsBtn.onclick = () => settingsModal.classList.remove('hidden');
     closeSettingsBtn.onclick = () => settingsModal.classList.add('hidden');
-    saveSettingsBtn.onclick = () => {
+    saveSettingsBtn.onclick = async () => {
       localStorage.setItem('gemini_api_key', apiKeyInput.value.trim());
+      localStorage.setItem('gemini_gas_url', gasUrlInput.value.trim());
       localStorage.setItem('gemini_voice', voiceSelect.value);
+      localStorage.setItem('gemini_system_prompt', systemPromptInput.value.trim());
+      localStorage.setItem('gemini_profile', profileInput.value.trim());
       localStorage.setItem('gemini_search', searchToggle.checked);
       updateDebateUI();
       settingsModal.classList.add('hidden');
-      log('Tetapan disimpan.', 'text-emerald-400');
+      if (gasUrlInput.value.trim()) {
+        await postCloud({ action: "saveProfile", profile: profileInput.value.trim() });
+        log('✅ Tetapan & profil dihantar ke Google Sheets.', 'text-emerald-400');
+      } else {
+        log('Tetapan disimpan secara tempatan.', 'text-emerald-400');
+      }
     };
     logToggleBtn.onclick = () => logDrawer.classList.toggle('hidden');
     closeLogBtn.onclick = () => logDrawer.classList.add('hidden');
@@ -485,7 +557,15 @@
       };
     }
 
-    function stopAll() {
+    function stopAll(recordSession = true) {
+      if (recordSession && isConnected && sessionCallStart && gasUrlInput.value.trim()) {
+        const durSec = Math.round((Date.now() - sessionCallStart) / 1000);
+        if (durSec >= 10) {
+          const modeTxt = isDebateMode ? 'Mod Debat' : 'Mod Santai';
+          postCloud({ action: "addMemory", memory: `Sesi ${modeTxt} selama ${durSec} saat.` });
+        }
+      }
+
       stopAIPlayback();
       clearTimeout(aiSpeakingTimer);
       releaseWakeLock();
@@ -497,6 +577,7 @@
 
       isConnected = false;
       isMuted = false;
+      sessionCallStart = null;
       callBtn.className = 'w-20 h-20 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/30 flex items-center justify-center transition active:scale-95';
       callStartIcon.classList.remove('hidden');
       callEndIcon.classList.add('hidden');
@@ -515,11 +596,16 @@
       setVisualMode(mode === 'speaking' ? 'speaking' : 'listening');
     };
 
-    function startCall() {
+    async function startCall() {
       const apiKey = apiKeyInput.value.trim();
       if (!apiKey) {
         settingsModal.classList.remove('hidden');
         return;
+      }
+
+      // Tarik memori terkini sebelum menyambung
+      if (gasUrlInput.value.trim()) {
+        await fetchCloudMemory();
       }
 
       localStorage.setItem('gemini_api_key', apiKey);
@@ -548,7 +634,7 @@
             }
           },
           systemInstruction: {
-            parts: [{ text: isDebateMode ? PROMPT_DEBAT : PROMPT_SANTAI }]
+            parts: [{ text: buildFullSystemInstruction() }]
           }
         };
 
@@ -565,6 +651,7 @@
 
         if (data.setupComplete) {
           isConnected = true;
+          sessionCallStart = Date.now();
           callBtn.className = 'w-20 h-20 rounded-full bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-600/30 flex items-center justify-center transition active:scale-95';
           callStartIcon.classList.add('hidden');
           callEndIcon.classList.remove('hidden');
@@ -573,12 +660,12 @@
           setVisualMode('listening');
           setupMediaSession();
           await requestWakeLock();
-          log(`✅ Aktif (${voiceSelect.value} | ${isDebateMode ? 'Debat' : 'Santai'})`, 'text-emerald-400');
+          log(`✅ Aktif (${voiceSelect.value} | ${isDebateMode ? 'Debat' : 'Santai'} | Memori: ${cloudMemories.length})`, 'text-emerald-400');
           try {
             await startMic();
           } catch (err) {
             log(`❌ Ralat mikrofon: ${err.message}`, 'text-red-400');
-            stopAll();
+            stopAll(false);
           }
         }
 
@@ -598,18 +685,18 @@
 
       ws.onerror = () => {
         log('❌ Ralat sambungan WebSocket.', 'text-red-400');
-        stopAll();
+        stopAll(false);
       };
 
       ws.onclose = (e) => {
         if (isConnected) log(`Sambungan ditutup (Kod: ${e.code} | ${e.reason || ''})`, 'text-orange-400');
-        stopAll();
+        stopAll(false);
       };
     }
 
     callBtn.onclick = () => {
       if (isConnected) {
-        stopAll();
+        stopAll(true);
         log('Panggilan ditamatkan.', 'text-orange-400');
       } else {
         startCall();
