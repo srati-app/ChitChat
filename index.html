@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Langkah 2: Gemini Live Talk (Audio)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex items-center justify-center p-4">
+
+  <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 w-full max-w-md shadow-xl">
+    <h1 class="text-xl font-bold mb-1">Gemini Live Talk</h1>
+    <p class="text-sm text-slate-400 mb-5">Langkah 2: Mikrofon & Suara Sebenar</p>
+
+    <div class="mb-4">
+      <label class="block text-xs font-medium text-slate-300 mb-1">Kunci API Gemini</label>
+      <input type="password" id="apiKeyInput" placeholder="Masukkan kunci API..."
+        class="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm focus:outline-none focus:border-blue-500">
+    </div>
+
+    <div class="flex gap-2 mb-4">
+      <button id="connectBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 rounded-lg text-sm transition">
+        Sambung
+      </button>
+      <button id="disconnectBtn" disabled class="flex-1 bg-red-600/50 text-white/50 font-medium py-2 rounded-lg text-sm cursor-not-allowed transition">
+        Putuskan
+      </button>
+    </div>
+
+    <!-- Butang Kawalan Mikrofon -->
+    <button id="micBtn" disabled class="w-full mb-4 bg-slate-700 text-slate-400 font-semibold py-3 rounded-xl text-sm cursor-not-allowed transition flex items-center justify-center gap-2">
+      <span>🎙️</span> <span id="micText">Sambung dahulu untuk mula bercakap</span>
+    </button>
+
+    <div class="bg-slate-950 rounded-lg p-3 h-48 overflow-y-auto font-mono text-xs space-y-1 border border-slate-800" id="logBox">
+      <div class="text-slate-500">Sedia untuk memulakan sesi Live Talk...</div>
+    </div>
+  </div>
+
+  <script>
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const connectBtn = document.getElementById('connectBtn');
+    const disconnectBtn = document.getElementById('disconnectBtn');
+    const micBtn = document.getElementById('micBtn');
+    const micText = document.getElementById('micText');
+    const logBox = document.getElementById('logBox');
+
+    let ws = null;
+    let isRecording = false;
+
+    // Audio Input (Mikrofon -> 16kHz PCM)
+    let audioCtxIn = null;
+    let mediaStream = null;
+    let processorNode = null;
+
+    // Audio Output (Gemini 24kHz PCM -> Speaker)
+    let audioCtxOut = null;
+    let nextPlayTime = 0;
+
+    apiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
+
+    function log(message, color = 'text-slate-300') {
+      const time = new Date().toLocaleTimeString();
+      const div = document.createElement('div');
+      div.className = color;
+      div.textContent = `[${time}] ${message}`;
+      logBox.appendChild(div);
+      logBox.scrollTop = logBox.scrollHeight;
+    }
+
+    function setUIState(connected) {
+      connectBtn.disabled = connected;
+      connectBtn.className = connected
+        ? "flex-1 bg-slate-700 text-slate-400 font-medium py-2 rounded-lg text-sm cursor-not-allowed"
+        : "flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 rounded-lg text-sm transition";
+
+      disconnectBtn.disabled = !connected;
+      disconnectBtn.className = !connected
+        ? "flex-1 bg-red-600/50 text-white/50 font-medium py-2 rounded-lg text-sm cursor-not-allowed"
+        : "flex-1 bg-red-600 hover:bg-red-700 text-white font-medium py-2 rounded-lg text-sm transition";
+
+      if (!connected) {
+        stopRecording();
+        micBtn.disabled = true;
+        micBtn.className = "w-full mb-4 bg-slate-700 text-slate-400 font-semibold py-3 rounded-xl text-sm cursor-not-allowed transition flex items-center justify-center gap-2";
+        micText.textContent = "Sambung dahulu untuk mula bercakap";
+      }
+    }
+
+    // Tukar Float32Array (mikrofon) ke Base64 Int16 PCM
+    function floatTo16BitPCMBase64(float32Array) {
+      const buffer = new ArrayBuffer(float32Array.length * 2);
+      const view = new DataView(buffer);
+      for (let i = 0; i < float32Array.length; i++) {
+        let s = Math.max(-1, Math.min(1, float32Array[i]));
+        view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+      }
+      let binary = '';
+      const bytes = new Uint8Array(buffer);
+      for (let i = 0; i < bytes.byteLength; i++) {
+        binary += String.fromCharCode(bytes[i]);
+      }
+      return btoa(binary);
+    }
+
+    // Mainkan audio Base64 Int16 PCM (24kHz) daripada Gemini
+    function playPCM24kBase64(base64) {
+      if (!audioCtxOut) {
+        audioCtxOut = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+        nextPlayTime = audioCtxOut.currentTime;
+      }
+
+      const binary = atob(base64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+
+      const int16 = new Int16Array(bytes.buffer);
+      const float32 = new Float32Array(int16.length);
+      for (let i = 0; i < int16.length; i++) {
+        float32[i] = int16[i] / 32768.0;
+      }
+
+      const audioBuffer = audioCtxOut.createBuffer(1, float32.length, 24000);
+      audioBuffer.getChannelData(0).set(float32);
+
+      const source = audioCtxOut.createBufferSource();
+      source.buffer = audioBuffer;
+      source.connect(audioCtxOut.destination);
+
+      const currentTime = audioCtxOut.currentTime;
+      if (nextPlayTime < currentTime) nextPlayTime = currentTime;
+      source.start(nextPlayTime);
+      nextPlayTime += audioBuffer.duration;
+    }
+
+    async function startRecording() {
+      try {
+        if (!audioCtxOut) {
+          audioCtxOut = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+        }
+        if (audioCtxOut.state === 'suspended') await audioCtxOut.resume();
+
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioCtxIn = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+        const source = audioCtxIn.createMediaStreamSource(mediaStream);
+
+        // Gunakan ScriptProcessorNode untuk kemudahan fail tunggal
+        processorNode = audioCtxIn.createScriptProcessor(4096, 1, 1);
+        source.connect(processorNode);
+        processorNode.connect(audioCtxIn.destination);
+
+        processorNode.onaudioprocess = (e) => {
+          if (!ws || ws.readyState !== WebSocket.OPEN) return;
+          const inputData = e.inputBuffer.getChannelData(0);
+          const base64Audio = floatTo16BitPCMBase64(inputData);
+
+          ws.send(JSON.stringify({
+            realtimeInput: {
+              mediaChunks: [{
+                mimeType: "audio/pcm;rate=16000",
+                data: base64Audio
+              }]
+            }
+          }));
+        };
+
+        isRecording = true;
+        micBtn.className = "w-full mb-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl text-sm transition flex items-center justify-center gap-2 animate-pulse";
+        micText.textContent = "Mikrofon Aktif — Tekan untuk Bisu";
+        log('🎙️ Mikrofon diaktifkan. Anda boleh mula bercakap!', 'text-emerald-400');
+      } catch (err) {
+        log(`❌ Gagal akses mikrofon: ${err.message}. Pastikan buka melalui HTTPS (GitHub Pages).`, 'text-red-400');
+      }
+    }
+
+    function stopRecording() {
+      if (processorNode) {
+        processorNode.disconnect();
+        processorNode = null;
+      }
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(track => track.stop());
+        mediaStream = null;
+      }
+      if (audioCtxIn) {
+        audioCtxIn.close();
+        audioCtxIn = null;
+      }
+      isRecording = false;
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        micBtn.className = "w-full mb-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm transition flex items-center justify-center gap-2";
+        micText.textContent = "Tekan untuk Mula Bercakap";
+      }
+    }
+
+    micBtn.addEventListener('click', () => {
+      if (isRecording) {
+        stopRecording();
+        log('Mikrofon dibisukan.', 'text-yellow-400');
+      } else {
+        startRecording();
+      }
+    });
+
+    connectBtn.addEventListener('click', () => {
+      const apiKey = apiKeyInput.value.trim();
+      if (!apiKey) {
+        log('Sila masukkan Kunci API Gemini dahulu.', 'text-yellow-400');
+        return;
+      }
+
+      localStorage.setItem('gemini_api_key', apiKey);
+      const url = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${apiKey}`;
+
+      log('Membuka sambungan WebSocket...', 'text-blue-400');
+      ws = new WebSocket(url);
+
+      ws.onopen = () => {
+        log('Sambungan dibuka! Menghantar setup handshake...', 'text-green-400');
+        setUIState(true);
+
+        ws.send(JSON.stringify({
+          setup: {
+            model: "models/gemini-2.5-flash-native-audio-preview-12-2025",
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName: "Aoede" }
+                }
+              }
+            },
+            systemInstruction: {
+              parts: [{ text: "Anda ialah rakan sembang yang peramah, ringkas dan bertutur dalam Bahasa Malaysia." }]
+            }
+          }
+        }));
+      };
+
+      ws.onmessage = async (event) => {
+        const text = event.data instanceof Blob ? await event.data.text() : event.data;
+        const data = JSON.parse(text);
+
+        if (data.setupComplete) {
+          log('✅ Sesi Live aktif! Anda boleh tekan butang mikrofon.', 'text-emerald-400 font-bold');
+          micBtn.disabled = false;
+          micBtn.className = "w-full mb-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm transition flex items-center justify-center gap-2";
+          micText.textContent = "Tekan untuk Mula Bercakap";
+        }
+
+        // Terima balasan audio daripada Gemini
+        if (data.serverContent && data.serverContent.modelTurn && data.serverContent.modelTurn.parts) {
+          for (const part of data.serverContent.modelTurn.parts) {
+            if (part.inlineData && part.inlineData.mimeType && part.inlineData.mimeType.startsWith('audio/pcm')) {
+              playPCM24kBase64(part.inlineData.data);
+            }
+          }
+        }
+      };
+
+      ws.onerror = () => {
+        log('❌ Ralat WebSocket berlaku.', 'text-red-400');
+      };
+
+      ws.onclose = (event) => {
+        log(`Sambungan ditutup (Kod: ${event.code} | Sebab: ${event.reason || 'Tiada'})`, 'text-orange-400');
+        setUIState(false);
+        ws = null;
+      };
+    });
+
+    disconnectBtn.addEventListener('click', () => {
+      if (ws) ws.close();
+    });
+  </script>
+</body>
+</html>
