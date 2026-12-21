@@ -531,6 +531,7 @@
     }
 
     // Mikrofon tunggal dengan Penapis Tenaga Suara Pintar (RMS Noise Gate)
+    // Menggunakan realtimeInput.audioStreamEnd bagi mengelak ralat Kod 1007
     async function startMic() {
       if (!audioCtxOut) audioCtxOut = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
       if (audioCtxOut.state === 'suspended') await audioCtxOut.resume();
@@ -577,10 +578,11 @@
             if (isSpeechDetected && ws && ws.readyState === WebSocket.OPEN) {
               isSpeechDetected = false;
               liveCaption.textContent = 'Memproses jawapan...';
-              log('⏱️ 2.5s senyap dikesan. Menghantar untuk respons...', 'text-blue-400');
+              log('⏱️ 2.5s senyap dikesan. Menghantar isyarat tamat audio...', 'text-blue-400');
 
+              // Gunakan audioStreamEnd: true (bukan clientContent.turnComplete) untuk elak Kod 1007
               ws.send(JSON.stringify({
-                clientContent: { turnComplete: true }
+                realtimeInput: { audioStreamEnd: true }
               }));
             }
           }, SILENCE_LIMIT_MS);
