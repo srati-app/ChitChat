@@ -245,7 +245,7 @@
     let isSpeechDetected = false;
     let silenceTimer25 = null;
     const SILENCE_LIMIT_MS = 2500;
-    const VOICE_THRESHOLD = 0.035;
+    const VOICE_THRESHOLD = 0.025;
 
     // Muatkan tetapan tersimpan
     apiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
@@ -264,14 +264,41 @@
       logBox.scrollTop = logBox.scrollHeight;
     }
 
-    // Fungsi Google Apps Script (Tarik & Simpan Memori)
+    // Fungsi Google Apps Script (Tarik Memori — Anti-Cache & Pengesahan JSON)
     async function fetchCloudMemory() {
-      const url = gasUrlInput.value.trim();
+      let url = gasUrlInput.value.trim();
       if (!url) return;
+
+      if (url.endsWith('/dev')) {
+        log('⚠️ URL anda berakhir dengan /dev. Sila guna URL deployment (/exec).', 'text-yellow-400');
+        return;
+      }
+
+      const sep = url.includes('?') ? '&' : '?';
+      const fetchUrl = `${url}${sep}t=${Date.now()}`;
+
       try {
         log('🔄 Menarik memori dari Google Sheets...', 'text-blue-400');
-        const res = await fetch(url, { method: 'GET', redirect: 'follow' });
-        const data = await res.json();
+
+        const res = await fetch(fetchUrl, {
+          method: 'GET',
+          mode: 'cors',
+          credentials: 'omit',
+          redirect: 'follow'
+        });
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const text = await res.text();
+        let data;
+        try {
+          data = JSON.parse(text);
+        } catch {
+          throw new Error('Respons bukan JSON. Semak tetapan "Anyone" pada GAS.');
+        }
+
         if (data.profile !== undefined) {
           profileInput.value = data.profile;
           localStorage.setItem('gemini_profile', data.profile);
@@ -496,6 +523,9 @@
         audioCtxOut = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
         nextPlayTime = audioCtxOut.currentTime;
       }
+      if (audioCtxOut.state === 'suspended') {
+        audioCtxOut.resume();
+      }
 
       const binary = atob(base64);
       const bytes = new Uint8Array(binary.length);
@@ -557,7 +587,6 @@
 
         const inputData = e.inputBuffer.getChannelData(0);
 
-        // Kira purata tenaga bunyi (RMS) untuk menapis bunyi halus latar
         let sumSq = 0;
         for (let i = 0; i < inputData.length; i++) {
           sumSq += inputData[i] * inputData[i];
@@ -580,7 +609,6 @@
               liveCaption.textContent = 'Memproses jawapan...';
               log('⏱️ 2.5s senyap dikesan. Menghantar isyarat tamat audio...', 'text-blue-400');
 
-              // Gunakan audioStreamEnd: true (bukan clientContent.turnComplete) untuk elak Kod 1007
               ws.send(JSON.stringify({
                 realtimeInput: { audioStreamEnd: true }
               }));
@@ -727,9 +755,14 @@
         if (data.serverContent && data.serverContent.modelTurn && data.serverContent.modelTurn.parts) {
           for (const part of data.serverContent.modelTurn.parts) {
             if (part.inlineData && part.inlineData.mimeType && part.inlineData.mimeType.startsWith('audio/pcm')) {
+              if (mode !== 'speaking') log('🔊 Menerima audio jawapan daripada Gemini...', 'text-indigo-400');
               playPCM24kBase64(part.inlineData.data);
             }
           }
+        }
+
+        if (data.serverContent && data.serverContent.turnComplete) {
+          log('✅ Gemini selesai menjawab.', 'text-emerald-400');
         }
       };
 
