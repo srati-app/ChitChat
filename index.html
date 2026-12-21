@@ -241,12 +241,6 @@
     let cloudMemories = JSON.parse(localStorage.getItem('gemini_cloud_memories') || '[]');
     let sessionCallStart = null;
 
-    // Tetapan RMS Noise Gate & Pemasa Senyap 2.5 saat
-    let isSpeechDetected = false;
-    let silenceTimer25 = null;
-    const SILENCE_LIMIT_MS = 2500;
-    const VOICE_THRESHOLD = 0.025;
-
     // Muatkan tetapan tersimpan
     apiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
     gasUrlInput.value = localStorage.getItem('gemini_gas_url') || '';
@@ -480,7 +474,7 @@
         bgGlow.className = 'absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-emerald-600/20 blur-3xl transition-colors duration-700';
         orbIcon.textContent = isMuted ? '🔇' : '🎧';
         liveCaption.textContent = isMuted ? 'Mikrofon dibisukan' : 'Saya mendengar anda...';
-        subCaption.textContent = isDebateMode ? 'Lontarkan hujah anda.' : 'Penapis suara RMS aktif (2.5s senyap).';
+        subCaption.textContent = isDebateMode ? 'Lontarkan hujah anda.' : 'Bercakap seperti biasa, AI akan terus menjawab.';
       } else if (newMode === 'speaking') {
         statusDot.className = isDebateMode ? 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse' : 'w-2.5 h-2.5 rounded-full bg-indigo-400 animate-pulse';
         statusLabel.textContent = 'AI sedang bercakap...';
@@ -560,8 +554,7 @@
       }, Math.max((nextPlayTime - now) * 1000, 300));
     }
 
-    // Mikrofon tunggal dengan Penapis Tenaga Suara Pintar (RMS Noise Gate)
-    // Menggunakan realtimeInput.audioStreamEnd bagi mengelak ralat Kod 1007
+    // Strim audio bersih terus ke pelayan Gemini (tanpa noise gate client-side)
     async function startMic() {
       if (!audioCtxOut) audioCtxOut = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
       if (audioCtxOut.state === 'suspended') await audioCtxOut.resume();
@@ -576,9 +569,10 @@
       });
 
       audioCtxIn = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
-      const source = audioCtxIn.createMediaStreamSource(mediaStream);
+      if (audioCtxIn.state === 'suspended') await audioCtxIn.resume();
 
-      processorNode = audioCtxIn.createScriptProcessor(1024, 1, 1);
+      const source = audioCtxIn.createMediaStreamSource(mediaStream);
+      processorNode = audioCtxIn.createScriptProcessor(2048, 1, 1);
       source.connect(processorNode);
       processorNode.connect(audioCtxIn.destination);
 
@@ -587,37 +581,15 @@
 
         const inputData = e.inputBuffer.getChannelData(0);
 
+        // Hanya untuk animasi gelombang orb
         let sumSq = 0;
-        for (let i = 0; i < inputData.length; i++) {
-          sumSq += inputData[i] * inputData[i];
-        }
+        for (let i = 0; i < inputData.length; i++) sumSq += inputData[i] * inputData[i];
         const rms = Math.sqrt(sumSq / inputData.length);
-
-        if (rms >= VOICE_THRESHOLD) {
-          if (!isSpeechDetected) {
-            isSpeechDetected = true;
-            liveCaption.textContent = 'Mendengar suara anda...';
-          }
-          if (mode !== 'speaking') {
-            currentVolume = Math.max(currentVolume, rms * 4.5);
-          }
-
-          clearTimeout(silenceTimer25);
-          silenceTimer25 = setTimeout(() => {
-            if (isSpeechDetected && ws && ws.readyState === WebSocket.OPEN) {
-              isSpeechDetected = false;
-              liveCaption.textContent = 'Memproses jawapan...';
-              log('⏱️ 2.5s senyap dikesan. Menghantar isyarat tamat audio...', 'text-blue-400');
-
-              ws.send(JSON.stringify({
-                realtimeInput: { audioStreamEnd: true }
-              }));
-            }
-          }, SILENCE_LIMIT_MS);
+        if (mode !== 'speaking') {
+          currentVolume = Math.max(currentVolume, rms * 5.0);
         }
 
-        if (!isSpeechDetected) return;
-
+        // Hantar semua strim audio secara berterusan ke Gemini
         const base64Audio = floatTo16BitPCMBase64(inputData);
         ws.send(JSON.stringify({
           realtimeInput: {
@@ -638,8 +610,6 @@
 
       stopAIPlayback();
       clearTimeout(aiSpeakingTimer);
-      clearTimeout(silenceTimer25);
-      isSpeechDetected = false;
 
       releaseWakeLock();
       clearMediaSession();
@@ -666,10 +636,6 @@
       isMuted = !isMuted;
       micOnIcon.classList.toggle('hidden', isMuted);
       micOffIcon.classList.toggle('hidden', !isMuted);
-      if (isMuted) {
-        clearTimeout(silenceTimer25);
-        isSpeechDetected = false;
-      }
       setVisualMode(mode === 'speaking' ? 'speaking' : 'listening');
     };
 
@@ -696,7 +662,6 @@
           model: "models/gemini-2.5-flash-native-audio-preview-12-2025",
           generationConfig: {
             responseModalities: ["AUDIO"],
-            thinkingConfig: { thinkingBudget: 0 },
             speechConfig: {
               voiceConfig: {
                 prebuiltVoiceConfig: { voiceName: voiceSelect.value }
@@ -706,9 +671,9 @@
           realtimeInputConfig: {
             automaticActivityDetection: {
               disabled: false,
-              startOfSpeechSensitivity: "START_SENSITIVITY_LOW",
+              startOfSpeechSensitivity: "START_SENSITIVITY_HIGH",
               endOfSpeechSensitivity: "END_SENSITIVITY_HIGH",
-              silenceDurationMs: 2500
+              silenceDurationMs: 1200
             }
           },
           systemInstruction: {
