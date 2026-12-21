@@ -2,99 +2,304 @@
 <html lang="ms">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Langkah 2: Gemini Live Talk (Audio)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Gemini Live Talk — Suara Interaktif</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @keyframes pulse-slow {
+      0%, 100% { transform: scale(1); opacity: 0.5; }
+      50% { transform: scale(1.12); opacity: 0.9; }
+    }
+    .orb-glow {
+      animation: pulse-slow 2.5s ease-in-out infinite;
+    }
+    .glass {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+  </style>
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen flex items-center justify-center p-4">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between overflow-hidden select-none">
 
-  <div class="bg-slate-800 border border-slate-700 rounded-xl p-6 w-full max-w-md shadow-xl">
-    <h1 class="text-xl font-bold mb-1">Gemini Live Talk</h1>
-    <p class="text-sm text-slate-400 mb-5">Langkah 2: Mikrofon & Suara Sebenar</p>
+  <!-- Latar belakang cahaya lembut -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden">
+    <div id="bgGlow" class="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-indigo-600/20 blur-3xl transition-colors duration-700"></div>
+  </div>
 
-    <div class="mb-4">
-      <label class="block text-xs font-medium text-slate-300 mb-1">Kunci API Gemini</label>
-      <input type="password" id="apiKeyInput" placeholder="Masukkan kunci API..."
-        class="w-full px-3 py-2 bg-slate-900 border border-slate-600 rounded-lg text-sm focus:outline-none focus:border-blue-500">
+  <!-- Bar Atas -->
+  <header class="relative z-10 flex items-center justify-between px-5 py-4 border-b border-slate-800/70 glass">
+    <div class="flex items-center gap-2.5">
+      <div id="statusDot" class="w-2.5 h-2.5 rounded-full bg-slate-500 transition-colors"></div>
+      <div>
+        <h1 class="text-sm font-semibold tracking-wide text-slate-100">Gemini Live Talk</h1>
+        <p id="statusLabel" class="text-[11px] text-slate-400">Terputus</p>
+      </div>
     </div>
 
-    <div class="flex gap-2 mb-4">
-      <button id="connectBtn" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 rounded-lg text-sm transition">
-        Sambung
-      </button>
-      <button id="disconnectBtn" disabled class="flex-1 bg-red-600/50 text-white/50 font-medium py-2 rounded-lg text-sm cursor-not-allowed transition">
-        Putuskan
-      </button>
+    <button id="settingsBtn" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700/70 transition active:scale-95" title="Tetapan">
+      <svg class="w-5 h-5 text-slate-200" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- Bahagian Tengah: Orb & Visualizer -->
+  <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-6">
+    <div class="relative flex items-center justify-center w-64 h-64 mb-6">
+      <!-- Lingkaran aura -->
+      <div id="orbAura" class="absolute inset-0 rounded-full bg-indigo-500/20 blur-2xl orb-glow transition-colors duration-500"></div>
+      <!-- Canvas gelombang -->
+      <canvas id="visualizer" width="260" height="260" class="relative z-10"></canvas>
+      <!-- Teras Orb -->
+      <div id="orbCore" class="absolute w-28 h-28 rounded-full bg-gradient-to-br from-slate-700 via-slate-800 to-slate-900 border border-slate-600/60 shadow-2xl flex items-center justify-center transition-all duration-300">
+        <span id="orbIcon" class="text-3xl">🎙️</span>
+      </div>
     </div>
 
-    <!-- Butang Kawalan Mikrofon -->
-    <button id="micBtn" disabled class="w-full mb-4 bg-slate-700 text-slate-400 font-semibold py-3 rounded-xl text-sm cursor-not-allowed transition flex items-center justify-center gap-2">
-      <span>🎙️</span> <span id="micText">Sambung dahulu untuk mula bercakap</span>
+    <div class="text-center max-w-xs">
+      <p id="liveCaption" class="text-lg font-medium text-slate-200 tracking-tight">Sedia untuk berbual</p>
+      <p id="subCaption" class="text-xs text-slate-400 mt-1">Tekan butang di bawah untuk memulakan panggilan langsung.</p>
+    </div>
+  </main>
+
+  <!-- Bar Kawalan Bawah -->
+  <footer class="relative z-10 px-6 pb-8 pt-4 flex items-center justify-center gap-6">
+    <!-- Butang Bisu (Mute) -->
+    <button id="muteBtn" disabled class="w-14 h-14 rounded-full bg-slate-800/80 border border-slate-700 text-slate-500 flex items-center justify-center transition active:scale-90 cursor-not-allowed" title="Bisu / Nyahbisu">
+      <svg id="micOnIcon" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/>
+      </svg>
+      <svg id="micOffIcon" class="w-6 h-6 hidden text-red-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M1 1l22 22M9 9v3a3 3 0 005.12 2.12M15 9.34V4a3 3 0 00-5.94-.6"/>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M17 16.95A7 7 0 015 12v-2m14 0v2a7 7 0 01-.11 1.23M12 19v4M8 23h8"/>
+      </svg>
     </button>
 
-    <div class="bg-slate-950 rounded-lg p-3 h-48 overflow-y-auto font-mono text-xs space-y-1 border border-slate-800" id="logBox">
-      <div class="text-slate-500">Sedia untuk memulakan sesi Live Talk...</div>
+    <!-- Butang Utama (Sambung / Tamat) -->
+    <button id="callBtn" class="w-20 h-20 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/30 flex items-center justify-center transition active:scale-95">
+      <svg id="callStartIcon" class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.5a6.5 6.5 0 006.5-6.5V6a6.5 6.5 0 00-13 0v6a6.5 6.5 0 006.5 6.5z"/>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19 11v1a7 7 0 01-14 0v-1M12 19v3"/>
+      </svg>
+      <svg id="callEndIcon" class="w-8 h-8 hidden" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+      </svg>
+    </button>
+
+    <!-- Butang Log Ringkas -->
+    <button id="logToggleBtn" class="w-14 h-14 rounded-full bg-slate-800/80 border border-slate-700 text-slate-300 hover:bg-slate-700 flex items-center justify-center transition active:scale-90" title="Log Sistem">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/>
+      </svg>
+    </button>
+  </footer>
+
+  <!-- Modal Tetapan -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base font-semibold text-white">Tetapan Live Talk</h2>
+        <button id="closeSettingsBtn" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1.5">Kunci API Gemini</label>
+        <input type="password" id="apiKeyInput" placeholder="Masukkan kunci API..."
+          class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm focus:outline-none focus:border-indigo-500">
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1.5">Pilihan Suara Lelaki</label>
+        <select id="voiceSelect" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-700 rounded-xl text-sm focus:outline-none focus:border-indigo-500">
+          <option value="Puck">Puck (Lelaki — Rancak & Mesra)</option>
+          <option value="Charon">Charon (Lelaki — Dalam & Tenang)</option>
+          <option value="Fenrir">Fenrir (Lelaki — Tegas & Bertenaga)</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-medium text-slate-300 mb-1.5">Arahan Sistem (Perwatakan AI)</label>
+        <textarea id="systemPromptInput" rows="2"
+          class="w-full px-3.5 py-2 bg-slate-950 border border-slate-700 rounded-xl text-sm focus:outline-none focus:border-indigo-500">Anda ialah rakan sembang lelaki yang bertutur dalam Bahasa Malaysia yang santai, jelas, dan ringkas.</textarea>
+      </div>
+
+      <button id="saveSettingsBtn" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-xl text-sm transition">
+        Simpan Tetapan
+      </button>
     </div>
   </div>
 
+  <!-- Drawer Log -->
+  <div id="logDrawer" class="fixed inset-x-0 bottom-0 z-40 hidden bg-slate-900/95 border-t border-slate-700 p-4 max-h-56 overflow-y-auto font-mono text-[11px] space-y-1">
+    <div class="flex justify-between items-center mb-2 text-slate-400 font-sans text-xs">
+      <span>Log Diagnostik</span>
+      <button id="closeLogBtn" class="hover:text-white">Tutup</button>
+    </div>
+    <div id="logBox" class="space-y-1 text-slate-300"></div>
+  </div>
+
   <script>
+    // Elemen UI
+    const statusDot = document.getElementById('statusDot');
+    const statusLabel = document.getElementById('statusLabel');
+    const bgGlow = document.getElementById('bgGlow');
+    const orbAura = document.getElementById('orbAura');
+    const orbCore = document.getElementById('orbCore');
+    const orbIcon = document.getElementById('orbIcon');
+    const liveCaption = document.getElementById('liveCaption');
+    const subCaption = document.getElementById('subCaption');
+
+    const callBtn = document.getElementById('callBtn');
+    const callStartIcon = document.getElementById('callStartIcon');
+    const callEndIcon = document.getElementById('callEndIcon');
+    const muteBtn = document.getElementById('muteBtn');
+    const micOnIcon = document.getElementById('micOnIcon');
+    const micOffIcon = document.getElementById('micOffIcon');
+
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsModal = document.getElementById('settingsModal');
+    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    const saveSettingsBtn = document.getElementById('saveSettingsBtn');
     const apiKeyInput = document.getElementById('apiKeyInput');
-    const connectBtn = document.getElementById('connectBtn');
-    const disconnectBtn = document.getElementById('disconnectBtn');
-    const micBtn = document.getElementById('micBtn');
-    const micText = document.getElementById('micText');
+    const voiceSelect = document.getElementById('voiceSelect');
+    const systemPromptInput = document.getElementById('systemPromptInput');
+
+    const logToggleBtn = document.getElementById('logToggleBtn');
+    const logDrawer = document.getElementById('logDrawer');
+    const closeLogBtn = document.getElementById('closeLogBtn');
     const logBox = document.getElementById('logBox');
 
-    let ws = null;
-    let isRecording = false;
+    const canvas = document.getElementById('visualizer');
+    const ctx = canvas.getContext('2d');
 
-    // Audio Input (Mikrofon -> 16kHz PCM)
+    // Keadaan Aplikasi
+    let ws = null;
+    let isConnected = false;
+    let isMuted = false;
     let audioCtxIn = null;
+    let audioCtxOut = null;
     let mediaStream = null;
     let processorNode = null;
-
-    // Audio Output (Gemini 24kHz PCM -> Speaker)
-    let audioCtxOut = null;
     let nextPlayTime = 0;
+    let activeSources = [];
+    let currentVolume = 0;
+    let aiSpeakingTimer = null;
+    let mode = 'idle'; // idle | listening | speaking
 
+    // Muatkan tetapan tersimpan
     apiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
+    voiceSelect.value = localStorage.getItem('gemini_voice') || 'Puck';
+    if (localStorage.getItem('gemini_prompt')) {
+      systemPromptInput.value = localStorage.getItem('gemini_prompt');
+    }
 
-    function log(message, color = 'text-slate-300') {
-      const time = new Date().toLocaleTimeString();
-      const div = document.createElement('div');
-      div.className = color;
-      div.textContent = `[${time}] ${message}`;
-      logBox.appendChild(div);
+    function log(msg, color = 'text-slate-300') {
+      const t = new Date().toLocaleTimeString();
+      const d = document.createElement('div');
+      d.className = color;
+      d.textContent = `[${t}] ${msg}`;
+      logBox.appendChild(d);
       logBox.scrollTop = logBox.scrollHeight;
     }
 
-    function setUIState(connected) {
-      connectBtn.disabled = connected;
-      connectBtn.className = connected
-        ? "flex-1 bg-slate-700 text-slate-400 font-medium py-2 rounded-lg text-sm cursor-not-allowed"
-        : "flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-2 rounded-lg text-sm transition";
+    // Modal & Drawer
+    settingsBtn.onclick = () => settingsModal.classList.remove('hidden');
+    closeSettingsBtn.onclick = () => settingsModal.classList.add('hidden');
+    saveSettingsBtn.onclick = () => {
+      localStorage.setItem('gemini_api_key', apiKeyInput.value.trim());
+      localStorage.setItem('gemini_voice', voiceSelect.value);
+      localStorage.setItem('gemini_prompt', systemPromptInput.value.trim());
+      settingsModal.classList.add('hidden');
+      log('Tetapan disimpan.', 'text-emerald-400');
+    };
+    logToggleBtn.onclick = () => logDrawer.classList.toggle('hidden');
+    closeLogBtn.onclick = () => logDrawer.classList.add('hidden');
 
-      disconnectBtn.disabled = !connected;
-      disconnectBtn.className = !connected
-        ? "flex-1 bg-red-600/50 text-white/50 font-medium py-2 rounded-lg text-sm cursor-not-allowed"
-        : "flex-1 bg-red-600 hover:bg-red-700 text-white font-medium py-2 rounded-lg text-sm transition";
+    // Visualisasi Gelombang Audio
+    function drawVisualizer() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const baseRadius = 62;
+      const amp = Math.min(currentVolume * 140, 38);
 
-      if (!connected) {
-        stopRecording();
-        micBtn.disabled = true;
-        micBtn.className = "w-full mb-4 bg-slate-700 text-slate-400 font-semibold py-3 rounded-xl text-sm cursor-not-allowed transition flex items-center justify-center gap-2";
-        micText.textContent = "Sambung dahulu untuk mula bercakap";
+      ctx.beginPath();
+      const points = 48;
+      for (let i = 0; i <= points; i++) {
+        const angle = (i / points) * Math.PI * 2;
+        const wave = Math.sin(angle * 6 + performance.now() / 180) * (mode === 'idle' ? 1.5 : (amp + 4));
+        const r = baseRadius + wave;
+        const x = cx + Math.cos(angle) * r;
+        const y = cy + Math.sin(angle) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+
+      if (mode === 'speaking') {
+        ctx.strokeStyle = 'rgba(129, 140, 248, 0.9)'; // indigo
+        ctx.lineWidth = 3;
+      } else if (mode === 'listening') {
+        ctx.strokeStyle = isMuted ? 'rgba(239, 68, 68, 0.6)' : 'rgba(52, 211, 153, 0.85)'; // emerald
+        ctx.lineWidth = 2.5;
+      } else {
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+        ctx.lineWidth = 1.5;
+      }
+      ctx.stroke();
+
+      currentVolume *= 0.88;
+      requestAnimationFrame(drawVisualizer);
+    }
+    drawVisualizer();
+
+    function setVisualMode(newMode) {
+      mode = newMode;
+      if (newMode === 'idle') {
+        statusDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+        statusLabel.textContent = 'Terputus';
+        orbCore.className = 'absolute w-28 h-28 rounded-full bg-gradient-to-br from-slate-700 via-slate-800 to-slate-900 border border-slate-600/60 shadow-2xl flex items-center justify-center transition-all duration-300';
+        orbAura.className = 'absolute inset-0 rounded-full bg-indigo-500/15 blur-2xl transition-colors duration-500';
+        bgGlow.className = 'absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-indigo-600/15 blur-3xl transition-colors duration-700';
+        orbIcon.textContent = '🎙️';
+        liveCaption.textContent = 'Sedia untuk berbual';
+        subCaption.textContent = 'Tekan butang di bawah untuk memulakan panggilan langsung.';
+      } else if (newMode === 'listening') {
+        statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
+        statusLabel.textContent = isMuted ? 'Mikrofon dibisukan' : 'Mendengar...';
+        orbCore.className = 'absolute w-28 h-28 rounded-full bg-gradient-to-br from-emerald-500 to-teal-700 border border-emerald-400/50 shadow-2xl shadow-emerald-500/20 flex items-center justify-center transition-all duration-300';
+        orbAura.className = 'absolute inset-0 rounded-full bg-emerald-500/25 blur-2xl orb-glow transition-colors duration-500';
+        bgGlow.className = 'absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-emerald-600/20 blur-3xl transition-colors duration-700';
+        orbIcon.textContent = isMuted ? '🔇' : '🎧';
+        liveCaption.textContent = isMuted ? 'Mikrofon dibisukan' : 'Saya mendengar anda...';
+        subCaption.textContent = 'Bercakap secara semula jadi tanpa perlu tekan butang.';
+      } else if (newMode === 'speaking') {
+        statusDot.className = 'w-2.5 h-2.5 rounded-full bg-indigo-400 animate-pulse';
+        statusLabel.textContent = 'AI sedang bercakap...';
+        orbCore.className = 'absolute w-32 h-32 rounded-full bg-gradient-to-br from-indigo-500 to-purple-700 border border-indigo-400/60 shadow-2xl shadow-indigo-500/30 flex items-center justify-center transition-all duration-300';
+        orbAura.className = 'absolute inset-0 rounded-full bg-indigo-500/35 blur-2xl orb-glow transition-colors duration-500';
+        bgGlow.className = 'absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-purple-600/25 blur-3xl transition-colors duration-700';
+        orbIcon.textContent = '✨';
+        liveCaption.textContent = 'Gemini sedang menjawab';
+        subCaption.textContent = 'Anda boleh mencelah bila-bila masa.';
       }
     }
 
-    // Tukar Float32Array (mikrofon) ke Base64 Int16 PCM
     function floatTo16BitPCMBase64(float32Array) {
       const buffer = new ArrayBuffer(float32Array.length * 2);
       const view = new DataView(buffer);
+      let sum = 0;
       for (let i = 0; i < float32Array.length; i++) {
         let s = Math.max(-1, Math.min(1, float32Array[i]));
+        sum += Math.abs(s);
         view.setInt16(i * 2, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
       }
+      const avg = sum / float32Array.length;
+      if (!isMuted && avg > currentVolume && mode !== 'speaking') currentVolume = avg * 2.5;
+
       let binary = '';
       const bytes = new Uint8Array(buffer);
       for (let i = 0; i < bytes.byteLength; i++) {
@@ -103,7 +308,14 @@
       return btoa(binary);
     }
 
-    // Mainkan audio Base64 Int16 PCM (24kHz) daripada Gemini
+    function stopAIPlayback() {
+      activeSources.forEach(src => {
+        try { src.stop(); } catch (e) {}
+      });
+      activeSources = [];
+      if (audioCtxOut) nextPlayTime = audioCtxOut.currentTime;
+    }
+
     function playPCM24kBase64(base64) {
       if (!audioCtxOut) {
         audioCtxOut = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
@@ -112,15 +324,16 @@
 
       const binary = atob(base64);
       const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-      }
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
 
       const int16 = new Int16Array(bytes.buffer);
       const float32 = new Float32Array(int16.length);
+      let sum = 0;
       for (let i = 0; i < int16.length; i++) {
         float32[i] = int16[i] / 32768.0;
+        sum += Math.abs(float32[i]);
       }
+      currentVolume = Math.max(currentVolume, (sum / int16.length) * 3.0);
 
       const audioBuffer = audioCtxOut.createBuffer(1, float32.length, 24000);
       audioBuffer.getChannelData(0).set(float32);
@@ -129,98 +342,96 @@
       source.buffer = audioBuffer;
       source.connect(audioCtxOut.destination);
 
-      const currentTime = audioCtxOut.currentTime;
-      if (nextPlayTime < currentTime) nextPlayTime = currentTime;
+      const now = audioCtxOut.currentTime;
+      if (nextPlayTime < now) nextPlayTime = now;
       source.start(nextPlayTime);
       nextPlayTime += audioBuffer.duration;
+      activeSources.push(source);
+
+      setVisualMode('speaking');
+      clearTimeout(aiSpeakingTimer);
+      aiSpeakingTimer = setTimeout(() => {
+        if (isConnected) setVisualMode('listening');
+      }, Math.max((nextPlayTime - now) * 1000, 350));
     }
 
-    async function startRecording() {
-      try {
-        if (!audioCtxOut) {
-          audioCtxOut = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
-        }
-        if (audioCtxOut.state === 'suspended') await audioCtxOut.resume();
+    async function startMic() {
+      if (!audioCtxOut) audioCtxOut = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+      if (audioCtxOut.state === 'suspended') await audioCtxOut.resume();
 
-        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        audioCtxIn = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
-        const source = audioCtxIn.createMediaStreamSource(mediaStream);
+      mediaStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
 
-        // Gunakan ScriptProcessorNode untuk kemudahan fail tunggal
-        processorNode = audioCtxIn.createScriptProcessor(4096, 1, 1);
-        source.connect(processorNode);
-        processorNode.connect(audioCtxIn.destination);
+      audioCtxIn = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
+      const source = audioCtxIn.createMediaStreamSource(mediaStream);
 
-        processorNode.onaudioprocess = (e) => {
-          if (!ws || ws.readyState !== WebSocket.OPEN) return;
-          const inputData = e.inputBuffer.getChannelData(0);
-          const base64Audio = floatTo16BitPCMBase64(inputData);
+      // Buffer 1024 sampel untuk respons lebih pantas (~64ms)
+      processorNode = audioCtxIn.createScriptProcessor(1024, 1, 1);
+      source.connect(processorNode);
+      processorNode.connect(audioCtxIn.destination);
 
-          ws.send(JSON.stringify({
-            realtimeInput: {
-              mediaChunks: [{
-                mimeType: "audio/pcm;rate=16000",
-                data: base64Audio
-              }]
-            }
-          }));
-        };
-
-        isRecording = true;
-        micBtn.className = "w-full mb-4 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 rounded-xl text-sm transition flex items-center justify-center gap-2 animate-pulse";
-        micText.textContent = "Mikrofon Aktif — Tekan untuk Bisu";
-        log('🎙️ Mikrofon diaktifkan. Anda boleh mula bercakap!', 'text-emerald-400');
-      } catch (err) {
-        log(`❌ Gagal akses mikrofon: ${err.message}. Pastikan buka melalui HTTPS (GitHub Pages).`, 'text-red-400');
-      }
+      processorNode.onaudioprocess = (e) => {
+        if (!ws || ws.readyState !== WebSocket.OPEN || isMuted) return;
+        const inputData = e.inputBuffer.getChannelData(0);
+        const base64Audio = floatTo16BitPCMBase64(inputData);
+        ws.send(JSON.stringify({
+          realtimeInput: {
+            mediaChunks: [{ mimeType: "audio/pcm;rate=16000", data: base64Audio }]
+          }
+        }));
+      };
     }
 
-    function stopRecording() {
-      if (processorNode) {
-        processorNode.disconnect();
-        processorNode = null;
-      }
-      if (mediaStream) {
-        mediaStream.getTracks().forEach(track => track.stop());
-        mediaStream = null;
-      }
-      if (audioCtxIn) {
-        audioCtxIn.close();
-        audioCtxIn = null;
-      }
-      isRecording = false;
-      if (ws && ws.readyState === WebSocket.OPEN) {
-        micBtn.className = "w-full mb-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm transition flex items-center justify-center gap-2";
-        micText.textContent = "Tekan untuk Mula Bercakap";
-      }
+    function stopAll() {
+      stopAIPlayback();
+      clearTimeout(aiSpeakingTimer);
+      if (processorNode) { processorNode.disconnect(); processorNode = null; }
+      if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
+      if (audioCtxIn) { audioCtxIn.close(); audioCtxIn = null; }
+      if (ws) { ws.close(); ws = null; }
+
+      isConnected = false;
+      isMuted = false;
+      callBtn.className = 'w-20 h-20 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-600/30 flex items-center justify-center transition active:scale-95';
+      callStartIcon.classList.remove('hidden');
+      callEndIcon.classList.add('hidden');
+      muteBtn.disabled = true;
+      muteBtn.className = 'w-14 h-14 rounded-full bg-slate-800/80 border border-slate-700 text-slate-500 flex items-center justify-center transition active:scale-90 cursor-not-allowed';
+      micOnIcon.classList.remove('hidden');
+      micOffIcon.classList.add('hidden');
+      setVisualMode('idle');
     }
 
-    micBtn.addEventListener('click', () => {
-      if (isRecording) {
-        stopRecording();
-        log('Mikrofon dibisukan.', 'text-yellow-400');
-      } else {
-        startRecording();
-      }
-    });
+    muteBtn.onclick = () => {
+      if (!isConnected) return;
+      isMuted = !isMuted;
+      micOnIcon.classList.toggle('hidden', isMuted);
+      micOffIcon.classList.toggle('hidden', !isMuted);
+      setVisualMode(mode === 'speaking' ? 'speaking' : 'listening');
+    };
 
-    connectBtn.addEventListener('click', () => {
+    callBtn.onclick = () => {
+      if (isConnected) {
+        stopAll();
+        log('Panggilan ditamatkan.', 'text-orange-400');
+        return;
+      }
+
       const apiKey = apiKeyInput.value.trim();
       if (!apiKey) {
-        log('Sila masukkan Kunci API Gemini dahulu.', 'text-yellow-400');
+        settingsModal.classList.remove('hidden');
         return;
       }
 
       localStorage.setItem('gemini_api_key', apiKey);
+      statusLabel.textContent = 'Menyambung...';
+      liveCaption.textContent = 'Menyambung ke Gemini...';
       const url = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${apiKey}`;
 
-      log('Membuka sambungan WebSocket...', 'text-blue-400');
       ws = new WebSocket(url);
 
       ws.onopen = () => {
-        log('Sambungan dibuka! Menghantar setup handshake...', 'text-green-400');
-        setUIState(true);
-
         ws.send(JSON.stringify({
           setup: {
             model: "models/gemini-2.5-flash-native-audio-preview-12-2025",
@@ -228,12 +439,12 @@
               responseModalities: ["AUDIO"],
               speechConfig: {
                 voiceConfig: {
-                  prebuiltVoiceConfig: { voiceName: "Aoede" }
+                  prebuiltVoiceConfig: { voiceName: voiceSelect.value }
                 }
               }
             },
             systemInstruction: {
-              parts: [{ text: "Anda ialah rakan sembang yang peramah, ringkas dan bertutur dalam Bahasa Malaysia." }]
+              parts: [{ text: systemPromptInput.value.trim() }]
             }
           }
         }));
@@ -244,13 +455,28 @@
         const data = JSON.parse(text);
 
         if (data.setupComplete) {
-          log('✅ Sesi Live aktif! Anda boleh tekan butang mikrofon.', 'text-emerald-400 font-bold');
-          micBtn.disabled = false;
-          micBtn.className = "w-full mb-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-xl text-sm transition flex items-center justify-center gap-2";
-          micText.textContent = "Tekan untuk Mula Bercakap";
+          isConnected = true;
+          callBtn.className = 'w-20 h-20 rounded-full bg-red-600 hover:bg-red-500 text-white shadow-lg shadow-red-600/30 flex items-center justify-center transition active:scale-95';
+          callStartIcon.classList.add('hidden');
+          callEndIcon.classList.remove('hidden');
+          muteBtn.disabled = false;
+          muteBtn.className = 'w-14 h-14 rounded-full bg-slate-800 border border-slate-600 text-slate-100 hover:bg-slate-700 flex items-center justify-center transition active:scale-90';
+          setVisualMode('listening');
+          log(`✅ Aktif dengan suara ${voiceSelect.value}`, 'text-emerald-400');
+          try {
+            await startMic();
+          } catch (err) {
+            log(`❌ Ralat mikrofon: ${err.message}`, 'text-red-400');
+            stopAll();
+          }
         }
 
-        // Terima balasan audio daripada Gemini
+        // Jika pengguna mencelah, hentikan audio AI serta-merta
+        if (data.serverContent && data.serverContent.interrupted) {
+          stopAIPlayback();
+          setVisualMode('listening');
+        }
+
         if (data.serverContent && data.serverContent.modelTurn && data.serverContent.modelTurn.parts) {
           for (const part of data.serverContent.modelTurn.parts) {
             if (part.inlineData && part.inlineData.mimeType && part.inlineData.mimeType.startsWith('audio/pcm')) {
@@ -261,19 +487,15 @@
       };
 
       ws.onerror = () => {
-        log('❌ Ralat WebSocket berlaku.', 'text-red-400');
+        log('❌ Ralat sambungan WebSocket.', 'text-red-400');
+        stopAll();
       };
 
-      ws.onclose = (event) => {
-        log(`Sambungan ditutup (Kod: ${event.code} | Sebab: ${event.reason || 'Tiada'})`, 'text-orange-400');
-        setUIState(false);
-        ws = null;
+      ws.onclose = (e) => {
+        if (isConnected) log(`Sambungan ditutup (Kod: ${e.code})`, 'text-orange-400');
+        stopAll();
       };
-    });
-
-    disconnectBtn.addEventListener('click', () => {
-      if (ws) ws.close();
-    });
+    };
   </script>
 </body>
 </html>
