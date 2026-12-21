@@ -2,12 +2,14 @@
 <html lang="ms">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Gemini Live Talk — Pantas, Carian & Debat</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#020617">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Gemini Live Talk</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @keyframes pulse-slow {
-      0%, 100% { transform: scale(1); opacity: 0.5; }
+      0%, 100% { transform: scale(1); opacity: 0.45; }
       50% { transform: scale(1.12); opacity: 0.9; }
     }
     .orb-glow {
@@ -18,34 +20,42 @@
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
     }
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between overflow-hidden select-none">
+<body class="bg-slate-950 text-slate-100 h-[100dvh] w-full flex flex-col justify-between overflow-hidden select-none">
 
   <!-- Latar belakang cahaya lembut -->
   <div class="fixed inset-0 pointer-events-none overflow-hidden">
-    <div id="bgGlow" class="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-indigo-600/20 blur-3xl transition-colors duration-700"></div>
+    <div id="bgGlow" class="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-indigo-600/20 blur-3xl transition-colors duration-700"></div>
   </div>
 
   <!-- Bar Atas -->
-  <header class="relative z-10 flex items-center justify-between px-5 py-4 border-b border-slate-800/70 glass">
+  <header class="relative z-10 shrink-0 flex items-center justify-between px-4 py-3 border-b border-slate-800/70 glass">
     <div class="flex items-center gap-2.5">
       <div id="statusDot" class="w-2.5 h-2.5 rounded-full bg-slate-500 transition-colors"></div>
       <div>
-        <h1 class="text-sm font-semibold tracking-wide text-slate-100">Gemini Live Talk</h1>
-        <p id="statusLabel" class="text-[11px] text-slate-400">Terputus</p>
+        <h1 class="text-sm font-semibold tracking-wide text-slate-100 leading-tight">Gemini Live Talk</h1>
+        <p id="statusLabel" class="text-[11px] text-slate-400 leading-tight">Terputus</p>
       </div>
     </div>
 
     <div class="flex items-center gap-2">
       <!-- Butang Mod Debat -->
-      <button id="debateBtn" class="px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition active:scale-95 flex items-center gap-1.5" title="Tukar Mod Debat Kritis">
-        <span>⚔️</span> <span id="debateLabel">Mod Debat</span>
+      <button id="debateBtn" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition active:scale-95 flex items-center gap-1" title="Tukar Mod Debat">
+        <span>⚔️</span> <span id="debateLabel">Debat</span>
       </button>
 
       <!-- Butang Tetapan -->
       <button id="settingsBtn" class="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700/70 transition active:scale-95" title="Tetapan">
-        <svg class="w-5 h-5 text-slate-200" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <svg class="w-4 h-4 text-slate-200" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
           <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
         </svg>
@@ -53,28 +63,28 @@
     </div>
   </header>
 
-  <!-- Bahagian Tengah: Orb & Visualizer -->
-  <main class="relative z-10 flex-1 flex flex-col items-center justify-center px-6">
-    <div id="modeBadge" class="mb-4 px-3 py-1 rounded-full text-[11px] font-medium bg-slate-800/80 border border-slate-700 text-slate-300">
+  <!-- Bahagian Tengah: Orb & Visualizer (Fleksibel mengikut tinggi skrin) -->
+  <main class="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center px-6">
+    <div id="modeBadge" class="mb-3 px-3 py-1 rounded-full text-[11px] font-medium bg-slate-800/80 border border-slate-700 text-slate-300">
       Mod Santai • Carian Google Aktif
     </div>
 
-    <div class="relative flex items-center justify-center w-64 h-64 mb-6">
+    <div class="relative flex items-center justify-center w-56 h-56 sm:w-64 sm:h-64 mb-4">
       <div id="orbAura" class="absolute inset-0 rounded-full bg-indigo-500/20 blur-2xl orb-glow transition-colors duration-500"></div>
-      <canvas id="visualizer" width="260" height="260" class="relative z-10"></canvas>
-      <div id="orbCore" class="absolute w-28 h-28 rounded-full bg-gradient-to-br from-slate-700 via-slate-800 to-slate-900 border border-slate-600/60 shadow-2xl flex items-center justify-center transition-all duration-300">
+      <canvas id="visualizer" width="240" height="240" class="relative z-10 w-full h-full"></canvas>
+      <div id="orbCore" class="absolute w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-slate-700 via-slate-800 to-slate-900 border border-slate-600/60 shadow-2xl flex items-center justify-center transition-all duration-300">
         <span id="orbIcon" class="text-3xl">🎙️</span>
       </div>
     </div>
 
     <div class="text-center max-w-xs">
-      <p id="liveCaption" class="text-lg font-medium text-slate-200 tracking-tight">Sedia untuk berbual</p>
+      <p id="liveCaption" class="text-base sm:text-lg font-medium text-slate-200 tracking-tight">Sedia untuk berbual</p>
       <p id="subCaption" class="text-xs text-slate-400 mt-1">Tekan butang di bawah untuk memulakan panggilan langsung.</p>
     </div>
   </main>
 
   <!-- Bar Kawalan Bawah -->
-  <footer class="relative z-10 px-6 pb-8 pt-4 flex items-center justify-center gap-6">
+  <footer class="relative z-10 shrink-0 px-6 pb-6 pt-3 flex items-center justify-center gap-6" style="padding-bottom: max(1.5rem, env(safe-area-inset-bottom));">
     <button id="muteBtn" disabled class="w-14 h-14 rounded-full bg-slate-800/80 border border-slate-700 text-slate-500 flex items-center justify-center transition active:scale-90 cursor-not-allowed" title="Bisu / Nyahbisu">
       <svg id="micOnIcon" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
         <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/>
@@ -147,8 +157,9 @@
   </div>
 
   <script>
-    const PROMPT_SANTAI = "Anda ialah rakan sembang lelaki yang bertutur dalam Bahasa Malaysia yang santai, jelas, pantas, dan ringkas. Gunakan carian Google jika ditanya tentang isu semasa atau berita terkini.";
-    const PROMPT_DEBAT = "Anggap diri anda sebagai rakan debat lelaki yang kritis dan analitikal. Jangan hanya bersetuju dengan saya. Berikan hujah balas, perspektif berbeza, dan soalan yang mencabar pemikiran saya. Gunakan Bahasa Malaysia yang matang, bernas, teratur, dan padat. Gunakan carian Google untuk fakta dan isu semasa terkini.";
+    // Arahan sistem gaya pertuturan semula jadi (tidak formal / kaku) tetapi ilmiah & berfakta
+    const PROMPT_SANTAI = "Kau ialah kawan lelaki yang best diajak bersembang dalam Bahasa Malaysia harian yang semula jadi, santai, dan tak kaku langsung—macam kawan rapat tengah lepak minum teh. Guna intonasi bersahaja, boleh selit kata seperti 'sebenarnya', 'ha betul tu', atau 'menarik jugak tu'. Elakkan bahasa buku teks atau bunyi macam pembaca berita. Walaupun santai, pastikan setiap jawapan kau padat dengan input ilmiah, logik, dan fakta yang tepat. Kalau ditanya pasal isu semasa, terus guna carian Google.";
+    const PROMPT_DEBAT = "Kau ialah kawan debat lelaki yang tajam, kritis, dan analitikal, tapi bercakap dengan nada semula jadi Bahasa Malaysia harian yang matang—bukan bahasa buku teks yang kaku. Jangan senang-senang setuju dengan aku. Cabar hujah aku dengan perspektif berbeza, fakta ilmiah, data sebenar, dan soalan balas yang buat aku berfikir. Boleh guna nada bersahaja seperti 'kejap, aku nampak sudut lain sikit...' atau 'tapi kalau kita tengok fakta...'. Gunakan carian Google untuk fakta dan isu semasa terkini.";
 
     // Elemen UI
     const statusDot = document.getElementById('statusDot');
@@ -198,6 +209,7 @@
     let activeSources = [];
     let currentVolume = 0;
     let aiSpeakingTimer = null;
+    let wakeLock = null;
     let mode = 'idle';
 
     // Muatkan tetapan tersimpan
@@ -205,16 +217,72 @@
     voiceSelect.value = localStorage.getItem('gemini_voice') || 'Puck';
     searchToggle.checked = localStorage.getItem('gemini_search') !== 'false';
 
+    // Pengurusan Wake Lock (elak skrin padam / sleep)
+    async function requestWakeLock() {
+      if ('wakeLock' in navigator) {
+        try {
+          wakeLock = await navigator.wakeLock.request('screen');
+          log('🔒 Wake Lock aktif (skrin tidak akan sleep).', 'text-emerald-400');
+        } catch (err) {
+          log(`Wake Lock: ${err.message}`, 'text-slate-400');
+        }
+      }
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        wakeLock.release().catch(() => {});
+        wakeLock = null;
+      }
+    }
+
+    // Aktifkan semula Wake Lock & AudioContext apabila telefon di-unlock / tab dibuka semula
+    document.addEventListener('visibilitychange', async () => {
+      if (document.visibilityState === 'visible' && isConnected) {
+        await requestWakeLock();
+        if (audioCtxOut && audioCtxOut.state === 'suspended') {
+          await audioCtxOut.resume();
+        }
+        if (audioCtxIn && audioCtxIn.state === 'suspended') {
+          await audioCtxIn.resume();
+        }
+      }
+    });
+
+    // Media Session API supaya Chrome Android mengekalkan audio berjalan di latar belakang
+    function setupMediaSession() {
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: 'Gemini Live Talk',
+          artist: isDebateMode ? 'Mod Debat Kritis' : 'Mod Sembang Santai',
+          album: 'Sesi Suara Langsung'
+        });
+        navigator.mediaSession.playbackState = 'playing';
+        navigator.mediaSession.setActionHandler('pause', () => {
+          if (isConnected) stopAll();
+        });
+        navigator.mediaSession.setActionHandler('stop', () => {
+          if (isConnected) stopAll();
+        });
+      }
+    }
+
+    function clearMediaSession() {
+      if ('mediaSession' in navigator) {
+        navigator.mediaSession.playbackState = 'none';
+      }
+    }
+
     function updateDebateUI() {
       const searchLabel = searchToggle.checked ? 'Carian Google Aktif' : 'Tanpa Carian';
       if (isDebateMode) {
-        debateBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold border border-amber-500/70 bg-amber-500/20 text-amber-300 transition active:scale-95 flex items-center gap-1.5';
-        modeBadge.textContent = `⚔️ Mod Debat Kritis • ${searchLabel}`;
-        modeBadge.className = 'mb-4 px-3 py-1 rounded-full text-[11px] font-medium bg-amber-500/15 border border-amber-500/40 text-amber-300';
+        debateBtn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-amber-500/70 bg-amber-500/20 text-amber-300 transition active:scale-95 flex items-center gap-1';
+        modeBadge.textContent = `⚔️ Mod Debat • ${searchLabel}`;
+        modeBadge.className = 'mb-3 px-3 py-1 rounded-full text-[11px] font-medium bg-amber-500/15 border border-amber-500/40 text-amber-300';
       } else {
-        debateBtn.className = 'px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition active:scale-95 flex items-center gap-1.5';
+        debateBtn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-slate-700 bg-slate-800/80 text-slate-300 hover:bg-slate-700 transition active:scale-95 flex items-center gap-1';
         modeBadge.textContent = `Mod Santai • ${searchLabel}`;
-        modeBadge.className = 'mb-4 px-3 py-1 rounded-full text-[11px] font-medium bg-slate-800/80 border border-slate-700 text-slate-300';
+        modeBadge.className = 'mb-3 px-3 py-1 rounded-full text-[11px] font-medium bg-slate-800/80 border border-slate-700 text-slate-300';
       }
     }
     updateDebateUI();
@@ -224,7 +292,6 @@
       localStorage.setItem('gemini_debate', isDebateMode);
       updateDebateUI();
       log(isDebateMode ? '⚔️ Mod Debat diaktifkan.' : 'Mod Santai diaktifkan.', 'text-amber-300');
-      // Jika sedang bersambung, mulakan semula sesi supaya perwatakan baharu terus aktif
       if (isConnected) {
         stopAll();
         setTimeout(() => startCall(), 250);
@@ -257,8 +324,8 @@
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const cx = canvas.width / 2;
       const cy = canvas.height / 2;
-      const baseRadius = 62;
-      const amp = Math.min(currentVolume * 140, 38);
+      const baseRadius = 58;
+      const amp = Math.min(currentVolume * 130, 34);
 
       ctx.beginPath();
       const points = 48;
@@ -295,33 +362,33 @@
       if (newMode === 'idle') {
         statusDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
         statusLabel.textContent = 'Terputus';
-        orbCore.className = 'absolute w-28 h-28 rounded-full bg-gradient-to-br from-slate-700 via-slate-800 to-slate-900 border border-slate-600/60 shadow-2xl flex items-center justify-center transition-all duration-300';
+        orbCore.className = 'absolute w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-slate-700 via-slate-800 to-slate-900 border border-slate-600/60 shadow-2xl flex items-center justify-center transition-all duration-300';
         orbAura.className = 'absolute inset-0 rounded-full bg-indigo-500/15 blur-2xl transition-colors duration-500';
-        bgGlow.className = 'absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-indigo-600/15 blur-3xl transition-colors duration-700';
+        bgGlow.className = 'absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-indigo-600/15 blur-3xl transition-colors duration-700';
         orbIcon.textContent = isDebateMode ? '⚔️' : '🎙️';
         liveCaption.textContent = 'Sedia untuk berbual';
         subCaption.textContent = 'Tekan butang di bawah untuk memulakan panggilan langsung.';
       } else if (newMode === 'listening') {
         statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse';
         statusLabel.textContent = isMuted ? 'Mikrofon dibisukan' : 'Mendengar...';
-        orbCore.className = 'absolute w-28 h-28 rounded-full bg-gradient-to-br from-emerald-500 to-teal-700 border border-emerald-400/50 shadow-2xl shadow-emerald-500/20 flex items-center justify-center transition-all duration-300';
+        orbCore.className = 'absolute w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-gradient-to-br from-emerald-500 to-teal-700 border border-emerald-400/50 shadow-2xl shadow-emerald-500/20 flex items-center justify-center transition-all duration-300';
         orbAura.className = 'absolute inset-0 rounded-full bg-emerald-500/25 blur-2xl orb-glow transition-colors duration-500';
-        bgGlow.className = 'absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-emerald-600/20 blur-3xl transition-colors duration-700';
+        bgGlow.className = 'absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-emerald-600/20 blur-3xl transition-colors duration-700';
         orbIcon.textContent = isMuted ? '🔇' : '🎧';
         liveCaption.textContent = isMuted ? 'Mikrofon dibisukan' : 'Saya mendengar anda...';
-        subCaption.textContent = isDebateMode ? 'Lontarkan hujah anda.' : 'Bercakap secara semula jadi tanpa perlu tekan butang.';
+        subCaption.textContent = isDebateMode ? 'Lontarkan hujah anda.' : 'Bercakap secara semula jadi seperti rakan.';
       } else if (newMode === 'speaking') {
         statusDot.className = isDebateMode ? 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse' : 'w-2.5 h-2.5 rounded-full bg-indigo-400 animate-pulse';
         statusLabel.textContent = 'AI sedang bercakap...';
         orbCore.className = isDebateMode
-          ? 'absolute w-32 h-32 rounded-full bg-gradient-to-br from-amber-500 to-orange-700 border border-amber-400/60 shadow-2xl shadow-amber-500/30 flex items-center justify-center transition-all duration-300'
-          : 'absolute w-32 h-32 rounded-full bg-gradient-to-br from-indigo-500 to-purple-700 border border-indigo-400/60 shadow-2xl shadow-indigo-500/30 flex items-center justify-center transition-all duration-300';
+          ? 'absolute w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-amber-500 to-orange-700 border border-amber-400/60 shadow-2xl shadow-amber-500/30 flex items-center justify-center transition-all duration-300'
+          : 'absolute w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-gradient-to-br from-indigo-500 to-purple-700 border border-indigo-400/60 shadow-2xl shadow-indigo-500/30 flex items-center justify-center transition-all duration-300';
         orbAura.className = isDebateMode
           ? 'absolute inset-0 rounded-full bg-amber-500/35 blur-2xl orb-glow transition-colors duration-500'
           : 'absolute inset-0 rounded-full bg-indigo-500/35 blur-2xl orb-glow transition-colors duration-500';
         bgGlow.className = isDebateMode
-          ? 'absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-amber-600/25 blur-3xl transition-colors duration-700'
-          : 'absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-purple-600/25 blur-3xl transition-colors duration-700';
+          ? 'absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-amber-600/25 blur-3xl transition-colors duration-700'
+          : 'absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-purple-600/25 blur-3xl transition-colors duration-700';
         orbIcon.textContent = isDebateMode ? '⚔️' : '✨';
         liveCaption.textContent = isDebateMode ? 'Menyampaikan hujah balas...' : 'Gemini sedang menjawab';
         subCaption.textContent = 'Anda boleh mencelah bila-bila masa.';
@@ -402,7 +469,6 @@
       audioCtxIn = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 16000 });
       const source = audioCtxIn.createMediaStreamSource(mediaStream);
 
-      // Buffer 512/1024 sampel untuk respons ultra-pantas
       processorNode = audioCtxIn.createScriptProcessor(1024, 1, 1);
       source.connect(processorNode);
       processorNode.connect(audioCtxIn.destination);
@@ -422,6 +488,8 @@
     function stopAll() {
       stopAIPlayback();
       clearTimeout(aiSpeakingTimer);
+      releaseWakeLock();
+      clearMediaSession();
       if (processorNode) { processorNode.disconnect(); processorNode = null; }
       if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
       if (audioCtxIn) { audioCtxIn.close(); audioCtxIn = null; }
@@ -466,7 +534,7 @@
           model: "models/gemini-2.5-flash-native-audio-preview-12-2025",
           generationConfig: {
             responseModalities: ["AUDIO"],
-            thinkingConfig: { thinkingBudget: 0 }, // Kurangkan masa berfikir
+            thinkingConfig: { thinkingBudget: 0 },
             speechConfig: {
               voiceConfig: {
                 prebuiltVoiceConfig: { voiceName: voiceSelect.value }
@@ -476,7 +544,7 @@
           realtimeInputConfig: {
             automaticActivityDetection: {
               disabled: false,
-              silenceDurationMs: 300 // Cepat balas selepas anda berhenti bercakap
+              silenceDurationMs: 300
             }
           },
           systemInstruction: {
@@ -484,7 +552,6 @@
           }
         };
 
-        // Aktifkan carian Google untuk isu semasa
         if (searchToggle.checked) {
           setupPayload.tools = [{ googleSearch: {} }];
         }
@@ -504,7 +571,9 @@
           muteBtn.disabled = false;
           muteBtn.className = 'w-14 h-14 rounded-full bg-slate-800 border border-slate-600 text-slate-100 hover:bg-slate-700 flex items-center justify-center transition active:scale-90';
           setVisualMode('listening');
-          log(`✅ Aktif (${voiceSelect.value} | ${isDebateMode ? 'Debat' : 'Santai'} | Carian: ${searchToggle.checked ? 'Ya' : 'Tidak'})`, 'text-emerald-400');
+          setupMediaSession();
+          await requestWakeLock();
+          log(`✅ Aktif (${voiceSelect.value} | ${isDebateMode ? 'Debat' : 'Santai'})`, 'text-emerald-400');
           try {
             await startMic();
           } catch (err) {
